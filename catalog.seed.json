@@ -1,0 +1,631 @@
+[
+  {
+    "id": "linen-shirt",
+    "name": "Kemeja Linen Selene",
+    "category": "Atasan",
+    "price": 429000,
+    "oldPrice": 549000,
+    "badge": "-22%",
+    "rating": "4.9",
+    "reviews": 128,
+    "colors": [
+      "#eee8df",
+      "#c7a68b",
+      "#38413a"
+    ],
+    "images": [
+      "photo-1598554747436-c9293d6a588f",
+      "photo-1598033129183-c4f50c736f10",
+      "photo-1620012253295-c15a3e6ee3f5"
+    ],
+    "stock": {
+      "XS": 5,
+      "S": 8,
+      "M": 0,
+      "L": 3,
+      "XL": 2
+    },
+    "description": "Siluet rileks dengan linen bernapas yang terasa ringan dari pagi hingga senja."
+  },
+  {
+    "id": "column-dress",
+    "name": "The Column Dress",
+    "category": "Dress",
+    "price": 689000,
+    "oldPrice": 0,
+    "badge": "NEW",
+    "rating": "4.8",
+    "reviews": 86,
+    "colors": [
+      "#242522",
+      "#d9c7b5",
+      "#a05d48"
+    ],
+    "images": [
+      "photo-1539008835657-9e8e9680c956",
+      "photo-1595777457583-95e059d581b8",
+      "photo-1566174053879-31528523f8ae"
+    ],
+    "stock": {
+      "XS": 2,
+      "S": 6,
+      "M": 8,
+      "L": 4,
+      "XL": 0
+    },
+    "description": "Gaun berpotongan lurus yang mengikuti gerak tanpa kehilangan bentuk."
+  },
+  {
+    "id": "soft-knit",
+    "name": "Soft Knit Cardigan",
+    "category": "Outerwear",
+    "price": 579000,
+    "oldPrice": 0,
+    "badge": "BESTSELLER",
+    "rating": "4.9",
+    "reviews": 214,
+    "colors": [
+      "#d9c8b3",
+      "#9d9a8b",
+      "#373632"
+    ],
+    "images": [
+      "photo-1576566588028-4147f3842f27",
+      "photo-1618354691373-d851c5c3a990",
+      "photo-1620799140408-edc6dcb6d633"
+    ],
+    "stock": {
+      "XS": 4,
+      "S": 6,
+      "M": 5,
+      "L": 2,
+      "XL": 1
+    },
+    "description": "Rajutan lembut bertekstur dengan lapisan yang hangat dan ringan."
+  },
+  {
+    "id": "tailored-trouser",
+    "name": "Everyday Tailored Trouser",
+    "category": "Bawahan",
+    "price": 625000,
+    "oldPrice": 750000,
+    "badge": "-17%",
+    "rating": "4.7",
+    "reviews": 93,
+    "colors": [
+      "#555349",
+      "#b9a990",
+      "#252522"
+    ],
+    "images": [
+      "photo-1506629905607-d9c36c0f1d74",
+      "photo-1594633312681-425c7b97ccd1",
+      "photo-1509551388413-e18d0ac5d495"
+    ],
+    "stock": {
+      "XS": 1,
+      "S": 5,
+      "M": 6,
+      "L": 3,
+      "XL": 0
+    },
+    "description": "Celana tailored modern dengan jatuh kain yang indah dan pinggang nyaman."
+  },
+  {
+    "id": "sculptural-bag",
+    "name": "Sculptural Mini Tote",
+    "category": "Aksesori",
+    "price": 495000,
+    "oldPrice": 0,
+    "badge": "NEW",
+    "rating": "4.8",
+    "reviews": 51,
+    "colors": [
+      "#b56b4f",
+      "#e7dfd1",
+      "#222321"
+    ],
+    "images": [
+      "photo-1584917865442-de89df76afd3",
+      "photo-1590874103328-eac38a683ce7",
+      "photo-1548036328-c9fa89d128fa"
+    ],
+    "stock": {
+      "XS": 8,
+      "S": 8,
+      "M": 8,
+      "L": 8,
+      "XL": 8
+    },
+    "description": "Tas mungil dengan detail lipit pahatan, pas untuk menemani hari yang aktif."
+  },
+  {
+    "id": "silk-cami",
+    "name": "Satin Bias Cami",
+    "category": "Atasan",
+    "price": 389000,
+    "oldPrice": 0,
+    "badge": "",
+    "rating": "4.6",
+    "reviews": 44,
+    "colors": [
+      "#eee5d9",
+      "#8e594b",
+      "#252422"
+    ],
+    "images": [
+      "photo-1564257577-1cb8b5f2b8cc",
+      "photo-1551163943-3f6a855d1153",
+      "photo-1566206091558-7f218b696731"
+    ],
+    "stock": {
+      "XS": 3,
+      "S": 3,
+      "M": 0,
+      "L": 0,
+      "XL": 1
+    },
+    "description": "Satin lembut dengan potongan bias yang jatuh anggun pada tubuh."
+  },
+  {
+    "id": "linen-blazer",
+    "name": "The Linen Blazer",
+    "category": "Outerwear",
+    "price": 895000,
+    "oldPrice": 0,
+    "badge": "NEW",
+    "rating": "4.8",
+    "reviews": 35,
+    "colors": [
+      "#cdbda8",
+      "#353532",
+      "#8b6c58"
+    ],
+    "images": [
+      "photo-1591047139829-d91aecb6caea",
+      "photo-1592878904946-b3cd8ae243d0",
+      "photo-1598808503746-f34c53b9323e"
+    ],
+    "stock": {
+      "XS": 2,
+      "S": 4,
+      "M": 5,
+      "L": 3,
+      "XL": 1
+    },
+    "description": "Blazer linen berstruktur ringan untuk tampilan rapi yang tetap santai."
+  },
+  {
+    "id": "wrap-skirt",
+    "name": "Sienna Wrap Skirt",
+    "category": "Bawahan",
+    "price": 479000,
+    "oldPrice": 0,
+    "badge": "",
+    "rating": "4.7",
+    "reviews": 62,
+    "colors": [
+      "#a05d48",
+      "#e7dfd1",
+      "#34332f"
+    ],
+    "images": [
+      "photo-1583496661160-fb5886a0aaaa",
+      "photo-1582142306909-195724d33ffc",
+      "photo-1591348278863-a8fb3887e2aa"
+    ],
+    "stock": {
+      "XS": 2,
+      "S": 5,
+      "M": 7,
+      "L": 2,
+      "XL": 0
+    },
+    "description": "Rok lilit dengan detail ikat samping dan gerak yang ringan."
+  },
+  {
+    "id": "trench-coat",
+    "name": "Sunday Trench Coat",
+    "category": "Outerwear",
+    "price": 1190000,
+    "oldPrice": 1390000,
+    "badge": "-14%",
+    "rating": "4.9",
+    "reviews": 48,
+    "colors": [
+      "#c3ad93",
+      "#4b4942"
+    ],
+    "images": [
+      "photo-1548126032-079a0fb0099d",
+      "photo-1548624149-f32394e4f7d8",
+      "photo-1591369822096-ffd140ec948f"
+    ],
+    "stock": {
+      "XS": 1,
+      "S": 3,
+      "M": 3,
+      "L": 2,
+      "XL": 1
+    },
+    "description": "Trench coat klasik dengan siluet lembut dan detail yang tak lekang waktu."
+  },
+  {
+    "id": "denim-straight",
+    "name": "Everyday Straight Denim",
+    "category": "Bawahan",
+    "price": 559000,
+    "oldPrice": 0,
+    "badge": "BESTSELLER",
+    "rating": "4.8",
+    "reviews": 117,
+    "colors": [
+      "#53697a",
+      "#252f39"
+    ],
+    "images": [
+      "photo-1541099649105-f69ad21f3246",
+      "photo-1542272604-787c3835535d",
+      "photo-1483985988355-763728e1935b"
+    ],
+    "stock": {
+      "XS": 3,
+      "S": 6,
+      "M": 7,
+      "L": 4,
+      "XL": 2
+    },
+    "description": "Denim straight-leg dengan bahan lembut dan potongan yang mudah dipadukan."
+  },
+  {
+    "id": "silk-midi",
+    "name": "Mira Silk Midi Dress",
+    "category": "Dress",
+    "price": 769000,
+    "oldPrice": 0,
+    "badge": "NEW",
+    "rating": "4.9",
+    "reviews": 29,
+    "colors": [
+      "#e6d9cd",
+      "#624c48",
+      "#292927"
+    ],
+    "images": [
+      "photo-1509631179647-0177331693ae",
+      "photo-1515372039744-b8f02a3ae446",
+      "photo-1515886657613-9f3515b0c78f"
+    ],
+    "stock": {
+      "XS": 2,
+      "S": 4,
+      "M": 4,
+      "L": 2,
+      "XL": 1
+    },
+    "description": "Dress midi satin dengan kilau halus dan potongan bias yang anggun."
+  },
+  {
+    "id": "weekend-scarf",
+    "name": "Weekend Silk Scarf",
+    "category": "Aksesori",
+    "price": 259000,
+    "oldPrice": 0,
+    "badge": "",
+    "rating": "4.6",
+    "reviews": 33,
+    "colors": [
+      "#a05d48",
+      "#e8d9c5",
+      "#454c43"
+    ],
+    "images": [
+      "photo-1601924994987-69e26d50dc26",
+      "photo-1590736969955-71cc94901144",
+      "photo-1606760227091-3dd870d97f1d"
+    ],
+    "stock": {
+      "XS": 9,
+      "S": 9,
+      "M": 9,
+      "L": 9,
+      "XL": 9
+    },
+    "description": "Syal sutra multifungsi dengan motif artistik untuk sentuhan akhir."
+  },
+  {
+    "id": "leather-loafer",
+    "name": "Soft Leather Loafer",
+    "category": "Aksesori",
+    "price": 729000,
+    "oldPrice": 0,
+    "badge": "NEW",
+    "rating": "4.7",
+    "reviews": 41,
+    "colors": [
+      "#54392f",
+      "#222321"
+    ],
+    "images": [
+      "photo-1543163521-1bf539c55dd2",
+      "photo-1542291026-7eec264c27ff",
+      "photo-1600185365483-26d7a4cc7519"
+    ],
+    "stock": {
+      "XS": 1,
+      "S": 3,
+      "M": 5,
+      "L": 4,
+      "XL": 2
+    },
+    "description": "Loafer kulit berprofil ringan dengan bantalan empuk untuk sepanjang hari."
+  },
+  {
+    "id": "court-sneaker",
+    "name": "Court Minimal Sneaker",
+    "category": "Sepatu",
+    "price": 689000,
+    "oldPrice": 0,
+    "badge": "NEW",
+    "rating": "4.8",
+    "reviews": 52,
+    "colors": [
+      "#f0eee8",
+      "#353532"
+    ],
+    "images": [
+      "photo-1552346154-21d32810aba3"
+    ],
+    "sizes": [
+      "38",
+      "39",
+      "40",
+      "41",
+      "42"
+    ],
+    "stock": {
+      "38": 2,
+      "39": 4,
+      "40": 6,
+      "41": 4,
+      "42": 2
+    },
+    "description": "Sneaker kulit berdesain bersih dengan bantalan empuk untuk langkah sehari-hari."
+  },
+  {
+    "id": "knit-runner",
+    "name": "Cloud Knit Runner",
+    "category": "Sepatu",
+    "price": 759000,
+    "oldPrice": 0,
+    "badge": "BESTSELLER",
+    "rating": "4.9",
+    "reviews": 87,
+    "colors": [
+      "#e8e4dc",
+      "#6e716c"
+    ],
+    "images": [
+      "photo-1514989940723-e8e51635b782"
+    ],
+    "sizes": [
+      "38",
+      "39",
+      "40",
+      "41",
+      "42"
+    ],
+    "stock": {
+      "38": 1,
+      "39": 3,
+      "40": 5,
+      "41": 3,
+      "42": 1
+    },
+    "description": "Runner ringan dengan rajutan breathable dan sol fleksibel."
+  },
+  {
+    "id": "retro-sneaker",
+    "name": "Retro Suede Low",
+    "category": "Sepatu",
+    "price": 829000,
+    "oldPrice": 899000,
+    "badge": "-8%",
+    "rating": "4.7",
+    "reviews": 43,
+    "colors": [
+      "#a97858",
+      "#ddd5c8"
+    ],
+    "images": [
+      "photo-1608231387042-66d1773070a5"
+    ],
+    "sizes": [
+      "38",
+      "39",
+      "40",
+      "41",
+      "42"
+    ],
+    "stock": {
+      "38": 2,
+      "39": 2,
+      "40": 4,
+      "41": 5,
+      "42": 2
+    },
+    "description": "Sneaker suede bernuansa retro dengan detail warna yang mudah dipadukan."
+  },
+  {
+    "id": "form-watch",
+    "name": "Form Stainless Watch",
+    "category": "Jam Tangan",
+    "price": 1250000,
+    "oldPrice": 0,
+    "badge": "NEW",
+    "rating": "4.9",
+    "reviews": 38,
+    "colors": [
+      "#c4b8a5",
+      "#292927"
+    ],
+    "images": [
+      "photo-1523275335684-37898b6baf30"
+    ],
+    "sizes": [
+      "One Size"
+    ],
+    "stock": {
+      "One Size": 7
+    },
+    "description": "Jam tangan minimalis dengan dial bersih dan tali stainless steel."
+  },
+  {
+    "id": "petite-watch",
+    "name": "Petite Gold Watch",
+    "category": "Jam Tangan",
+    "price": 1390000,
+    "oldPrice": 0,
+    "badge": "",
+    "rating": "4.8",
+    "reviews": 31,
+    "colors": [
+      "#c59b5d",
+      "#bcbab2"
+    ],
+    "images": [
+      "photo-1524592094714-0f0654e20314"
+    ],
+    "sizes": [
+      "One Size"
+    ],
+    "stock": {
+      "One Size": 4
+    },
+    "description": "Jam tangan mungil dengan sentuhan champagne gold dan siluet klasik."
+  },
+  {
+    "id": "field-watch",
+    "name": "Field Watch No. 02",
+    "category": "Jam Tangan",
+    "price": 1090000,
+    "oldPrice": 0,
+    "badge": "BESTSELLER",
+    "rating": "4.7",
+    "reviews": 26,
+    "colors": [
+      "#3c463e",
+      "#6b5143"
+    ],
+    "images": [
+      "photo-1547996160-81dfa63595aa"
+    ],
+    "sizes": [
+      "One Size"
+    ],
+    "stock": {
+      "One Size": 5
+    },
+    "description": "Jam tangan sehari-hari dengan detail fungsional dan strap yang nyaman."
+  },
+  {
+    "id": "relaxed-chino",
+    "name": "Relaxed Chino Trousers",
+    "category": "Celana",
+    "price": 589000,
+    "oldPrice": 0,
+    "badge": "",
+    "rating": "4.8",
+    "reviews": 63,
+    "colors": [
+      "#c8b79e",
+      "#45443d"
+    ],
+    "images": [
+      "photo-1624378439575-d8705ad7ae80"
+    ],
+    "stock": {
+      "XS": 2,
+      "S": 5,
+      "M": 7,
+      "L": 4,
+      "XL": 2
+    },
+    "description": "Celana chino berpotongan relaxed dengan bahan katun yang nyaman."
+  },
+  {
+    "id": "pleated-trouser",
+    "name": "Studio Pleated Trouser",
+    "category": "Celana",
+    "price": 649000,
+    "oldPrice": 0,
+    "badge": "NEW",
+    "rating": "4.8",
+    "reviews": 35,
+    "colors": [
+      "#383733",
+      "#b5a68f"
+    ],
+    "images": [
+      "photo-1584865288642-42078afe6942"
+    ],
+    "stock": {
+      "XS": 1,
+      "S": 4,
+      "M": 6,
+      "L": 3,
+      "XL": 1
+    },
+    "description": "Celana pleats dengan garis tailored dan pinggang yang nyaman."
+  },
+  {
+    "id": "wide-leg-pant",
+    "name": "Wide-Leg Studio Pant",
+    "category": "Celana",
+    "price": 619000,
+    "oldPrice": 0,
+    "badge": "",
+    "rating": "4.7",
+    "reviews": 48,
+    "colors": [
+      "#b8a58d",
+      "#292927"
+    ],
+    "images": [
+      "photo-1560243563-062bfc001d68"
+    ],
+    "stock": {
+      "XS": 2,
+      "S": 3,
+      "M": 5,
+      "L": 4,
+      "XL": 2
+    },
+    "description": "Celana wide-leg jatuh dengan indah untuk siluet yang santai dan modern."
+  },
+  {
+    "id": "tailored-pant",
+    "name": "Everyday Tailored Pant",
+    "category": "Celana",
+    "price": 699000,
+    "oldPrice": 0,
+    "badge": "BESTSELLER",
+    "rating": "4.9",
+    "reviews": 74,
+    "colors": [
+      "#34332f",
+      "#d0c2ae"
+    ],
+    "images": [
+      "photo-1552902865-b72c031ac5ea"
+    ],
+    "stock": {
+      "XS": 1,
+      "S": 4,
+      "M": 6,
+      "L": 4,
+      "XL": 1
+    },
+    "description": "Celana tailored serbaguna dengan detail lipit dan potongan yang rapi."
+  }
+]
