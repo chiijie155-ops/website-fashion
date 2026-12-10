@@ -91,7 +91,10 @@ async function apiRequest(endpoint, options = {}) {
     if (response.ok) throw new Error("Respons server tidak dapat dibaca.");
   }
   if (!response.ok) {
-    const error = new Error(payload.error || `Permintaan gagal (${response.status}).`);
+    const message = typeof payload.error === "string" ? payload.error
+      : typeof payload.error?.message === "string" ? payload.error.message
+        : `Permintaan gagal (${response.status}).`;
+    const error = new Error(message);
     error.status = response.status;
     throw error;
   }

@@ -3,15 +3,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { promisify } = require("node:util");
 const { randomBytes, scrypt, timingSafeEqual } = require("node:crypto");
+const { Pool } = require("pg");
 
 const scryptAsync = promisify(scrypt);
 const root = __dirname;
-const dataDirectory = path.resolve(root, process.env.NJIE_DATA_DIR || ".njie-data");
-const storePath = path.join(dataDirectory, "store.json");
 const cookieName = "njie_session";
 const sessionLifetime = 12 * 60 * 60 * 1000;
 const orderStatuses = ["Belum Bayar", "Diproses", "Dikirim", "Selesai", "Retur/Dibatalkan"];
 const shippingPrices = { "Same-Day": 35000, Ekspres: 22000, Reguler: 12000 };
+const vercelRuntime = process.env.VERCEL === "1";
 
 function loadEnvironment() {
   const file = path.join(root, ".env");
@@ -24,27 +24,37 @@ function loadEnvironment() {
 }
 loadEnvironment();
 
+const dataDirectory = path.resolve(root, process.env.NJIE_DATA_DIR || ".njie-data");
+const storePath = path.join(dataDirectory, "store.json");
 const seedProducts = JSON.parse(fs.readFileSync(path.join(root, "catalog.seed.json"), "utf8"));
-fs.mkdirSync(dataDirectory, { recursive: true });
+const database = process.env.DATABASE_URL
+  ? new Pool({ connectionString: process.env.DATABASE_URL, max: 1, connectionTimeoutMillis: 10000 })
+  : null;
 let store;
-if (fs.existsSync(storePath)) {
-  store = JSON.parse(fs.readFileSync(storePath, "utf8"));
-  if (!store || !Array.isArray(store.products) || !Array.isArray(store.orders) || !Array.isArray(store.users)) {
-    throw new Error("Data store .njie-data/store.json tidak valid.");
-  }
-} else {
+if (vercelRuntime) {
   store = { products: seedProducts, orders: [], users: [] };
-  persistStore();
+} else {
+  fs.mkdirSync(dataDirectory, { recursive: true });
+  if (fs.existsSync(storePath)) {
+    store = JSON.parse(fs.readFileSync(storePath, "utf8"));
+    if (!store || !Array.isArray(store.products) || !Array.isArray(store.orders) || !Array.isArray(store.users)) {
+      throw new Error("Data store .njie-data/store.json tidak valid.");
+    }
+  } else {
+    store = { products: seedProducts, orders: [], users: [] };
+    persistStore();
+  }
 }
 
 function persistStore() {
+  if (vercelRuntime) return;
   const temporaryPath = `${storePath}.${process.pid}.tmp`;
   fs.writeFileSync(temporaryPath, JSON.stringify(store, null, 2), { mode: 0o600 });
   fs.renameSync(temporaryPath, storePath);
 }
 
-const sessions = new Map();
-const loginAttempts = new Map();
+let sessions = new Map();
+let loginAttempts = new Map();
 
 function sendJson(response, status, payload, headers = {}) {
   response.writeHead(status, {
@@ -119,6 +129,19 @@ function isSameOrigin(request) {
 }
 function readBody(request) {
   return new Promise((resolve, reject) => {
+    if (request.body !== undefined) {
+      if (request.body && typeof request.body === "object" && !Buffer.isBuffer(request.body)) {
+        resolve(request.body);
+        return;
+      }
+      const body = Buffer.isBuffer(request.body) ? request.body.toString("utf8") : String(request.body || "");
+      try {
+        resolve(JSON.parse(body || "{}"));
+      } catch {
+        reject(Object.assign(new Error("Format JSON tidak valid."), { status: 400 }));
+      }
+      return;
+    }
     const chunks = [];
     let length = 0;
     request.on("data", (chunk) => {
@@ -198,6 +221,152 @@ function contentType(file) {
   return file.endsWith(".js") ? "text/javascript; charset=utf-8"
     : file.endsWith(".css") ? "text/css; charset=utf-8"
       : file.endsWith(".json") ? "application/json; charset=utf-8" : "text/html; charset=utf-8";
+}
+
+let databaseReady;
+async function ensureDatabase() {
+  if (!database) throw new Error("DATABASE_URL belum diatur pada environment Vercel.");
+  if (!databaseReady) {
+    databaseReady = (async () => {
+      await database.query(`
+        CREATE TABLE IF NOT EXISTS njie_app_state (
+          id smallint PRIMARY KEY CHECK (id = 1),
+          payload jsonb NOT NULL
+        )
+      `);
+      const initialState = {
+        store: { products: seedProducts, orders: [], users: [] },
+        sessions: [],
+        loginAttempts: [],
+      };
+      await database.query(
+        "INSERT INTO njie_app_state (id, payload) VALUES (1, $1::jsonb) ON CONFLICT (id) DO NOTHING",
+        [JSON.stringify(initialState)],
+      );
+
+      const emailValue = process.env.ADMIN_EMAIL;
+      const password = process.env.ADMIN_PASSWORD;
+      if (!emailValue && !password) return;
+      if (!validEmail(emailValue) || typeof password !== "string" || password.length < 14 || password.length > 128) {
+        throw new Error("ADMIN_EMAIL harus valid dan ADMIN_PASSWORD minimal 14 karakter.");
+      }
+
+      const client = await database.connect();
+      try {
+        await client.query("BEGIN");
+        const result = await client.query("SELECT payload FROM njie_app_state WHERE id = 1 FOR UPDATE");
+        const state = result.rows[0].payload;
+        const email = normalizeEmail(emailValue);
+        const existing = state.store.users.find((user) => user.email === email);
+        if (existing && existing.role !== "admin") {
+          throw new Error("Email admin sudah digunakan akun pelanggan. Gunakan email admin yang berbeda.");
+        }
+        const credentials = await passwordRecord(password);
+        const admin = existing
+          ? { ...existing, ...credentials }
+          : { id: randomBytes(16).toString("hex"), email, role: "admin", ...credentials, createdAt: new Date().toISOString() };
+        state.store.users = state.store.users.filter((user) => user.email !== email);
+        state.store.users.push(admin);
+        await client.query("UPDATE njie_app_state SET payload = $1::jsonb WHERE id = 1", [JSON.stringify(state)]);
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    })().catch((error) => {
+      databaseReady = null;
+      throw error;
+    });
+  }
+  await databaseReady;
+}
+
+let vercelRequestQueue = Promise.resolve();
+function bufferedResponse() {
+  let status = 200;
+  let body = "";
+  let ended = false;
+  const headers = {};
+  return {
+    setHeader(name, value) { headers[name] = value; },
+    writeHead(statusCode, responseHeaders = {}) {
+      status = statusCode;
+      Object.assign(headers, responseHeaders);
+      return this;
+    },
+    end(chunk = "") {
+      body += Buffer.isBuffer(chunk) ? chunk.toString("utf8") : String(chunk);
+      ended = true;
+    },
+    get headersSent() { return ended; },
+    get destroyed() { return false; },
+    flush(response) {
+      response.writeHead(status, headers);
+      response.end(body);
+    },
+  };
+}
+
+async function handleVercelApi(request, response) {
+  if (!database) {
+    fail(response, 503, "Backend belum dikonfigurasi. Tambahkan DATABASE_URL di Vercel.");
+    return;
+  }
+
+  let releaseQueue;
+  const previousRequest = vercelRequestQueue;
+  vercelRequestQueue = new Promise((resolve) => { releaseQueue = resolve; });
+  await previousRequest;
+
+  let client;
+  let transactionStarted = false;
+  const output = bufferedResponse();
+  output.setHeader("X-Frame-Options", "DENY");
+  output.setHeader("Referrer-Policy", "same-origin");
+  try {
+    await ensureDatabase();
+    client = await database.connect();
+    await client.query("BEGIN");
+    transactionStarted = true;
+    const isMutation = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
+    const stateResult = await client.query(
+      `SELECT payload FROM njie_app_state WHERE id = 1${isMutation ? " FOR UPDATE" : ""}`,
+    );
+    const state = stateResult.rows[0].payload;
+    store = state.store;
+    sessions = new Map(state.sessions || []);
+    loginAttempts = new Map(state.loginAttempts || []);
+
+    const url = new URL(request.url, `https://${request.headers.host || "localhost"}`);
+    await handleApi(request, output, url);
+
+    if (isMutation) {
+      await client.query(
+        "UPDATE njie_app_state SET payload = $1::jsonb WHERE id = 1",
+        [JSON.stringify({ store, sessions: [...sessions], loginAttempts: [...loginAttempts] })],
+      );
+    }
+    await client.query("COMMIT");
+    transactionStarted = false;
+    output.flush(response);
+  } catch (error) {
+    if (transactionStarted && client) {
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error("Rollback database gagal.", rollbackError);
+      }
+    }
+    console.error("Permintaan API Vercel gagal diproses.", error);
+    if (!response.headersSent && !response.destroyed) {
+      fail(response, error.status || 500, error.status ? error.message : "Terjadi kesalahan server.");
+    }
+  } finally {
+    client?.release();
+    releaseQueue();
+  }
 }
 
 async function handleApi(request, response, url) {
@@ -442,16 +611,20 @@ const server = http.createServer(async (request, response) => {
   }
 });
 
-initializeAdminFromEnvironment().then(() => {
-  const host = process.env.HOST || "127.0.0.1";
-  const port = Number(process.env.PORT || 8000);
-  server.listen(port, host, () => {
-    console.log(`Njie Fashion berjalan pada http://${host}:${port}`);
-    if (!store.users.some((user) => user.role === "admin")) {
-      console.log("Admin belum disiapkan. Buka tab Admin dan buat sandi admin pertama.");
-    }
+module.exports = { handleVercelApi };
+
+if (require.main === module) {
+  initializeAdminFromEnvironment().then(() => {
+    const host = process.env.HOST || "127.0.0.1";
+    const port = Number(process.env.PORT || 8000);
+    server.listen(port, host, () => {
+      console.log(`Njie Fashion berjalan pada http://${host}:${port}`);
+      if (!store.users.some((user) => user.role === "admin")) {
+        console.log("Admin belum disiapkan. Buka tab Admin dan buat sandi admin pertama.");
+      }
+    });
+  }).catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
   });
-}).catch((error) => {
-  console.error(error.message);
-  process.exitCode = 1;
-});
+}
