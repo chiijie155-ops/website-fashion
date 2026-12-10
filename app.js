@@ -75,7 +75,227 @@ let products = seedProducts;
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 }
+const githubPagesDemo = window.location.hostname === "github.io"
+  || window.location.hostname.endsWith(".github.io")
+  || new URLSearchParams(window.location.search).get("demo") === "1";
+const demoStoreKey = "njie-fashion-demo-store-v1";
+const demoSessionKey = "njie-fashion-demo-session-v1";
+const demoShippingPrices = { "Same-Day": 35000, Ekspres: 22000, Reguler: 12000 };
+document.querySelector("#demo-mode-notice").hidden = !githubPagesDemo;
+
+function demoFail(status, message) {
+  const error = new Error(message);
+  error.status = status;
+  throw error;
+}
+function readDemoStore() {
+  const serialized = localStorage.getItem(demoStoreKey);
+  if (!serialized) return { products: JSON.parse(JSON.stringify(seedProducts)), orders: [], users: [] };
+  try {
+    const stored = JSON.parse(serialized);
+    if (!stored || !Array.isArray(stored.products) || !Array.isArray(stored.orders) || !Array.isArray(stored.users)) {
+      throw new Error("Bentuk data tidak valid.");
+    }
+    return stored;
+  } catch (error) {
+    console.error("Data demo lokal tidak dapat dibaca.", error);
+    throw new Error("Data demo di browser rusak. Hapus data situs ini dari pengaturan browser untuk memulai ulang.");
+  }
+}
+function saveDemoStore(store) {
+  localStorage.setItem(demoStoreKey, JSON.stringify(store));
+}
+function demoPublicUser(user) {
+  return { id: user.id, email: user.email, role: user.role };
+}
+function demoCurrentUser(store) {
+  const serialized = localStorage.getItem(demoSessionKey);
+  if (!serialized) return null;
+  let session;
+  try {
+    session = JSON.parse(serialized);
+  } catch (error) {
+    console.error("Sesi demo lokal tidak dapat dibaca.", error);
+    localStorage.removeItem(demoSessionKey);
+    return null;
+  }
+  if (!session || session.expiresAt <= Date.now()) {
+    localStorage.removeItem(demoSessionKey);
+    return null;
+  }
+  return store.users.find((user) => user.id === session.userId) || null;
+}
+function demoRequireUser(store, role) {
+  const user = demoCurrentUser(store);
+  if (!user) demoFail(401, "Silakan masuk terlebih dahulu.");
+  if (role && user.role !== role) {
+    demoFail(403, role === "admin" ? "Akses khusus admin." : "Silakan masuk dengan akun pelanggan.");
+  }
+  return user;
+}
+function demoRandomHex(byteLength = 16) {
+  return Array.from(window.crypto.getRandomValues(new Uint8Array(byteLength)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function demoBytesToHex(bytes) {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function demoHexToBytes(hex) {
+  return new Uint8Array(hex.match(/.{2}/g).map((part) => Number.parseInt(part, 16)));
+}
+async function demoPasswordHash(password, salt) {
+  if (!window.crypto?.subtle) throw new Error("Mode demo memerlukan browser modern melalui HTTPS.");
+  const key = await window.crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const digest = await window.crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: demoHexToBytes(salt), iterations: 120000, hash: "SHA-256" },
+    key,
+    256,
+  );
+  return demoBytesToHex(new Uint8Array(digest));
+}
+async function demoPasswordRecord(password) {
+  const salt = demoRandomHex(16);
+  return { salt, hash: await demoPasswordHash(password, salt) };
+}
+async function demoApiRequest(endpoint, options) {
+  const method = options.method || "GET";
+  const body = options.body || {};
+  const store = readDemoStore();
+  const pathname = endpoint.split("?")[0];
+
+  if (method === "GET" && pathname === "/api/session") {
+    const user = demoCurrentUser(store);
+    return { user: user ? demoPublicUser(user) : null, adminSetupRequired: !store.users.some((candidate) => candidate.role === "admin") };
+  }
+  if (method === "GET" && pathname === "/api/catalog") return { products: store.products };
+  if (method === "POST" && pathname === "/api/register") {
+    if (typeof body.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)
+      || body.email.length > 254 || typeof body.password !== "string"
+      || body.password.length < 10 || body.password.length > 128) {
+      demoFail(400, "Masukkan email valid dan sandi minimal 10 karakter.");
+    }
+    const email = body.email.trim().toLowerCase();
+    if (store.users.some((user) => user.email === email)) demoFail(409, "Email sudah terdaftar. Silakan masuk atau gunakan email lain.");
+    const user = {
+      id: demoRandomHex(), email, role: "customer",
+      ...await demoPasswordRecord(body.password), createdAt: new Date().toISOString(),
+    };
+    store.users.push(user);
+    saveDemoStore(store);
+    localStorage.setItem(demoSessionKey, JSON.stringify({ userId: user.id, expiresAt: Date.now() + 12 * 60 * 60 * 1000 }));
+    return { user: demoPublicUser(user) };
+  }
+  if (method === "POST" && pathname === "/api/login") {
+    if (typeof body.email !== "string" || typeof body.password !== "string" || !["customer", "admin"].includes(body.role)) {
+      demoFail(400, "Email atau sandi tidak valid.");
+    }
+    const email = body.email.trim().toLowerCase();
+    const user = store.users.find((candidate) => candidate.email === email);
+    if (!user || user.role !== body.role || await demoPasswordHash(body.password, user.salt) !== user.hash) {
+      demoFail(401, "Email, sandi, atau jenis akun tidak sesuai.");
+    }
+    localStorage.setItem(demoSessionKey, JSON.stringify({ userId: user.id, expiresAt: Date.now() + 12 * 60 * 60 * 1000 }));
+    return { user: demoPublicUser(user) };
+  }
+  if (method === "POST" && pathname === "/api/logout") {
+    localStorage.removeItem(demoSessionKey);
+    return { ok: true };
+  }
+  if (method === "POST" && pathname === "/api/admin/setup") {
+    if (store.users.some((candidate) => candidate.role === "admin")) demoFail(409, "Admin sudah disiapkan.");
+    if (typeof body.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)
+      || body.email.length > 254 || typeof body.password !== "string"
+      || body.password.length < 14 || body.password.length > 128) {
+      demoFail(400, "Gunakan email valid dan sandi admin minimal 14 karakter.");
+    }
+    const email = body.email.trim().toLowerCase();
+    if (store.users.some((user) => user.email === email)) {
+      demoFail(409, "Email tersebut sudah digunakan akun pelanggan. Gunakan email admin yang berbeda.");
+    }
+    const admin = {
+      id: demoRandomHex(), email, role: "admin",
+      ...await demoPasswordRecord(body.password), createdAt: new Date().toISOString(),
+    };
+    store.users.push(admin);
+    saveDemoStore(store);
+    localStorage.setItem(demoSessionKey, JSON.stringify({ userId: admin.id, expiresAt: Date.now() + 12 * 60 * 60 * 1000 }));
+    return { user: demoPublicUser(admin) };
+  }
+  if (method === "GET" && pathname === "/api/orders") {
+    const user = demoRequireUser(store, "customer");
+    return { orders: store.orders.filter((order) => order.userId === user.id) };
+  }
+  if (method === "POST" && pathname === "/api/orders") {
+    const user = demoRequireUser(store, "customer");
+    if (!Array.isArray(body.items) || !body.items.length || body.items.length > 50 || !demoShippingPrices[body.shipping]) {
+      demoFail(400, "Isi keranjang atau pilihan pengiriman tidak valid.");
+    }
+    const items = [];
+    for (const requested of body.items) {
+      const product = store.products.find((candidate) => candidate.id === requested.productId);
+      if (!product || !Number.isInteger(requested.qty) || requested.qty < 1 || requested.qty > 50
+        || typeof requested.size !== "string" || !Number.isInteger(product.stock[requested.size])
+        || product.stock[requested.size] < requested.qty) {
+        demoFail(409, "Stok berubah atau tidak mencukupi. Periksa kembali keranjang.");
+      }
+      items.push({
+        productId: product.id, size: requested.size,
+        color: typeof requested.color === "string" ? requested.color.slice(0, 40) : "Natural",
+        qty: requested.qty, unitPrice: product.price,
+      });
+    }
+    const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
+    const discount = body.promo === "NJIE10" && subtotal >= 500000 ? Math.min(75000, Math.round(subtotal * 0.1)) : 0;
+    const order = {
+      id: `NJF-${Date.now()}-${demoRandomHex(2).toUpperCase()}`,
+      userId: user.id, customer: user.email, status: "Diproses",
+      payment: typeof body.payment === "string" ? body.payment.slice(0, 60) : "Belum dipilih",
+      shipping: body.shipping, createdAt: new Date().toISOString(),
+      total: subtotal - discount + demoShippingPrices[body.shipping], items,
+    };
+    for (const item of items) {
+      store.products.find((product) => product.id === item.productId).stock[item.size] -= item.qty;
+    }
+    store.orders.unshift(order);
+    saveDemoStore(store);
+    return { order, products: store.products };
+  }
+  const customerOrderMatch = pathname.match(/^\/api\/orders\/([^/]+)$/);
+  if (method === "PATCH" && customerOrderMatch) {
+    const user = demoRequireUser(store, "customer");
+    const order = store.orders.find((candidate) => candidate.id === decodeURIComponent(customerOrderMatch[1]));
+    if (!order) demoFail(404, "Pesanan tidak ditemukan.");
+    if (order.userId !== user.id) demoFail(403, "Tidak dapat mengubah pesanan akun lain.");
+    if (!["Selesai", "Retur/Dibatalkan"].includes(body.status)) demoFail(400, "Status pesanan tidak valid.");
+    order.status = body.status;
+    saveDemoStore(store);
+    return { order };
+  }
+  if (method === "GET" && pathname === "/api/admin/orders") {
+    demoRequireUser(store, "admin");
+    return { orders: store.orders };
+  }
+  const adminOrderMatch = pathname.match(/^\/api\/admin\/orders\/([^/]+)$/);
+  if (method === "PATCH" && adminOrderMatch) {
+    demoRequireUser(store, "admin");
+    if (!orderStatuses.includes(body.status)) demoFail(400, "Status pesanan tidak valid.");
+    const order = store.orders.find((candidate) => candidate.id === decodeURIComponent(adminOrderMatch[1]));
+    if (!order) demoFail(404, "Pesanan tidak ditemukan.");
+    order.status = body.status;
+    saveDemoStore(store);
+    return { order };
+  }
+  if (method === "PUT" && pathname === "/api/admin/catalog") {
+    demoRequireUser(store, "admin");
+    if (!isValidCatalog(body.products)) demoFail(400, "Data katalog tidak valid.");
+    store.products = body.products;
+    saveDemoStore(store);
+    return { products: store.products };
+  }
+  demoFail(404, "Endpoint demo tidak ditemukan.");
+}
+
 async function apiRequest(endpoint, options = {}) {
+  if (githubPagesDemo) return demoApiRequest(endpoint, options);
   const headers = { Accept: "application/json", ...options.headers };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   const response = await fetch(endpoint, {
