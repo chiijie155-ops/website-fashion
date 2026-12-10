@@ -81,7 +81,6 @@ const githubPagesDemo = window.location.hostname === "github.io"
 const demoStoreKey = "njie-fashion-demo-store-v1";
 const demoSessionKey = "njie-fashion-demo-session-v1";
 const demoShippingPrices = { "Same-Day": 35000, Ekspres: 22000, Reguler: 12000 };
-document.querySelector("#demo-mode-notice").hidden = !githubPagesDemo;
 
 function demoFail(status, message) {
   const error = new Error(message);
