@@ -150,7 +150,7 @@ function isValidOrder(order) {
       && Number.isFinite(item.unitPrice) && item.unitPrice > 0);
 }
 let orders = [];
-async function loadOrders(admin = false) {
+async function loadOrders(admin = state.user?.role === "admin") {
   if (!state.user) { orders = []; return; }
   const result = await apiRequest(admin ? "/api/admin/orders" : "/api/orders");
   if (!Array.isArray(result.orders) || !result.orders.every(isValidOrder)) throw new Error("Server mengembalikan daftar pesanan yang tidak valid.");
@@ -213,7 +213,7 @@ function setPage(page, options = {}) {
   closeOverlay();
   render();
   updateAdminPolling();
-  if (page === "account" && state.user) {
+  if (page === "account" && state.user?.role === "customer") {
     loadOrders().then(() => { if (state.page === "account") render(); }).catch((error) => {
       console.error("Riwayat pesanan gagal dimuat.", error);
       toast("Riwayat pesanan gagal dimuat.");
@@ -344,6 +344,9 @@ function renderCheckout() {
 }
 function paymentOption(name, category) { return `<button class="option-card ${state.payment === name ? "is-selected" : ""}" data-action="payment" data-value="${name}"><input type="radio" ${state.payment === name ? "checked" : ""} aria-label="${name}"><span class="option-card-copy"><strong>${name}</strong><small>${category}</small></span><span aria-hidden="true">›</span></button>`; }
 function renderAccount() {
+  if (state.user?.role === "admin") {
+    return `<div class="page-head"><span class="eyebrow">Ruang pelanggan</span><h1 class="page-title">Akun Pelanggan</h1><p>Saat ini kamu masuk sebagai admin. Akun admin tidak membuatmu masuk sebagai pelanggan.</p></div><div class="admin-auth-card"><p>Untuk melihat pesanan pelanggan, masuk menggunakan akun pelanggan yang terpisah.</p><button class="button button-accent button-full" data-action="open-auth" data-value="login">Masuk sebagai pelanggan</button><button class="text-button" data-action="logout">Keluar dari akun admin</button></div>`;
+  }
   const tabs = ["Belum Bayar", "Diproses", "Dikirim", "Selesai", "Retur/Dibatalkan"];
   const matchingOrders = orders.filter((order) => order.status === state.orderTab);
   const orderCards = matchingOrders.map((order) => {
@@ -367,14 +370,19 @@ function renderAccount() {
 function openAuthSheet(mode = "login") {
   state.authMode = mode;
   const register = mode === "register";
-  openSheet(register ? "Buat akun Njie Fashion" : "Masuk dengan email", `<p class="subtle-copy">Akunmu dipakai untuk menyimpan pesanan dan pilihan belanja.</p><label class="field"><span>Email</span><input id="auth-email" type="email" autocomplete="email" placeholder="nama@email.com" required></label><label class="field"><span>Sandi</span><input id="auth-password" type="password" autocomplete="${register ? "new-password" : "current-password"}" minlength="${register ? 10 : 1}" maxlength="128" placeholder="${register ? "Minimal 10 karakter" : "Sandi akun"}" required></label>${register ? `<p class="subtle-copy">Gunakan sandi minimal 10 karakter.</p>` : ""}<button class="button button-accent button-full" data-action="auth-submit">${register ? "Buat akun" : "Masuk"}</button><button class="text-button" data-action="auth-mode" data-value="${register ? "login" : "register"}">${register ? "Sudah punya akun? Masuk" : "Belum punya akun? Buat akun"}</button>`);
+  const adminLogin = mode === "admin-login";
+  const title = register ? "Buat akun pelanggan" : adminLogin ? "Masuk Admin" : "Masuk Pelanggan";
+  const description = adminLogin
+    ? "Gunakan email dan sandi akun admin. Akun admin terpisah dari akun pelanggan."
+    : "Akun pelanggan dipakai untuk melihat pesanan dan menyimpan pilihan belanja.";
+  openSheet(title, `<p class="subtle-copy">${description}</p><label class="field"><span>Email ${adminLogin ? "admin" : ""}</span><input id="auth-email" type="email" autocomplete="email" placeholder="nama@email.com" required></label><label class="field"><span>Sandi</span><input id="auth-password" type="password" autocomplete="${register ? "new-password" : "current-password"}" minlength="${register ? 10 : 1}" maxlength="128" placeholder="${register ? "Minimal 10 karakter" : "Sandi akun"}" required></label>${register ? `<p class="subtle-copy">Gunakan sandi minimal 10 karakter.</p>` : ""}<button class="button button-accent button-full" data-action="auth-submit">${register ? "Buat akun pelanggan" : adminLogin ? "Masuk sebagai admin" : "Masuk sebagai pelanggan"}</button>${adminLogin ? "" : `<button class="text-button" data-action="auth-mode" data-value="${register ? "login" : "register"}">${register ? "Sudah punya akun? Masuk" : "Belum punya akun? Buat akun"}</button>`}`);
 }
 function renderAdminAccess() {
   if (state.adminSetupRequired) {
-    return `<div class="page-head admin-page-head"><span class="eyebrow">Pengaturan awal</span><h1 class="page-title">Siapkan Admin</h1><p>Buat akun admin pertama. Sandi hanya dikirim ke backend dan disimpan dalam bentuk hash.</p></div><div class="admin-auth-card"><label class="field"><span>Email admin</span><input id="admin-setup-email" type="email" autocomplete="email" placeholder="admin@brand.com"></label><label class="field"><span>Sandi admin</span><input id="admin-setup-password" type="password" minlength="14" maxlength="128" autocomplete="new-password" placeholder="Minimal 14 karakter"></label><button class="button button-accent button-full" data-action="admin-setup">Buat akun admin</button></div>`;
+    return `<div class="page-head admin-page-head"><span class="eyebrow">Pengaturan awal</span><h1 class="page-title">Siapkan Admin</h1><p>Buat akun admin pertama dengan email berbeda dari akun pelanggan. Sandi disimpan dalam bentuk hash.</p></div><div class="admin-auth-card"><label class="field"><span>Email admin</span><input id="admin-setup-email" type="email" autocomplete="email" placeholder="admin@brand.com"></label><label class="field"><span>Sandi admin</span><input id="admin-setup-password" type="password" minlength="14" maxlength="128" autocomplete="new-password" placeholder="Minimal 14 karakter"></label><button class="button button-accent button-full" data-action="admin-setup">Buat akun admin</button></div>`;
   }
-  const message = state.user ? "Akun ini tidak memiliki akses admin. Masuk dengan akun admin untuk melanjutkan." : "Masuk dengan akun admin untuk memantau pesanan dan mengelola stok.";
-  return `<div class="page-head admin-page-head"><span class="eyebrow">Area terproteksi</span><h1 class="page-title">Admin</h1><p>${message}</p></div><div class="admin-auth-card"><div class="admin-lock-icon">${icon("user")}</div><p>Panel Admin terpisah dari halaman Akun dan hanya tersedia untuk akun dengan peran admin.</p><button class="button button-accent button-full" data-action="open-auth" data-value="login">${state.user ? "Ganti akun admin" : "Masuk sebagai admin"}</button></div>`;
+  const message = state.user?.role === "customer" ? "Kamu masuk sebagai pelanggan. Akun admin terpisah dan harus masuk secara khusus." : "Masuk dengan akun admin untuk memantau pesanan dan mengelola stok.";
+  return `<div class="page-head admin-page-head"><span class="eyebrow">Area terproteksi</span><h1 class="page-title">Admin</h1><p>${message}</p></div><div class="admin-auth-card"><div class="admin-lock-icon">${icon("user")}</div><p>Gunakan akun admin yang berbeda dari akun pelanggan.</p><button class="button button-accent button-full" data-action="open-auth" data-value="admin-login">Masuk sebagai admin</button></div>`;
 }
 function renderAdmin() {
   if (!state.user || state.user.role !== "admin") return renderAdminAccess();
@@ -572,7 +580,7 @@ function restoreToast(productId, size) {
 }
 async function checkoutNext() {
   if (state.checkoutStep < 2) { state.checkoutStep += 1; render(); window.scrollTo(0, 0); return; }
-  if (!state.user) {
+  if (state.user?.role !== "customer") {
     state.resumeCheckout = true;
     openAuthSheet("login");
     return;
@@ -630,7 +638,7 @@ document.addEventListener("click", async (event) => {
       try {
         const result = await apiRequest(state.authMode === "register" ? "/api/register" : "/api/login", {
           method: "POST",
-          body: { email, password },
+          body: { email, password, role: state.authMode === "admin-login" ? "admin" : "customer" },
         });
         const switchingAccount = state.user && state.user.id !== result.user.id;
         if (switchingAccount) {
@@ -640,7 +648,7 @@ document.addEventListener("click", async (event) => {
           state.resumeCheckout = false;
         }
         state.user = result.user;
-        await loadOrders(state.page === "admin" && state.user.role === "admin");
+        await loadOrders(state.user.role === "admin");
         closeOverlay();
         const resumeCheckout = state.resumeCheckout;
         state.resumeCheckout = false;
@@ -648,7 +656,9 @@ document.addEventListener("click", async (event) => {
         updateAdminPolling();
         if (state.page === "admin" && state.user.role === "admin") await refreshAdminData();
         if (resumeCheckout) setPage("checkout");
-        toast(state.authMode === "register" ? "Akun berhasil dibuat." : `Masuk sebagai ${state.user.email}.`);
+        toast(state.authMode === "register"
+          ? "Akun pelanggan berhasil dibuat."
+          : `Masuk sebagai ${state.user.role === "admin" ? "admin" : "pelanggan"}: ${state.user.email}.`);
       } catch (error) {
         toast(error.message || "Autentikasi gagal. Coba lagi.");
       }
@@ -677,6 +687,11 @@ document.addEventListener("click", async (event) => {
       const password = document.querySelector("#admin-setup-password").value;
       try {
         const result = await apiRequest("/api/admin/setup", { method: "POST", body: { email, password } });
+        if (state.user && state.user.id !== result.user.id) {
+          state.cart = [];
+          state.wishlist = [];
+          state.promo = false;
+        }
         state.user = result.user;
         state.adminSetupRequired = false;
         await loadOrders(true);
@@ -822,7 +837,7 @@ document.addEventListener("click", async (event) => {
     }
     case "checkout":
       state.checkoutStep = 0;
-      if (!state.user) { state.resumeCheckout = true; openAuthSheet("login"); }
+      if (state.user?.role !== "customer") { state.resumeCheckout = true; openAuthSheet("login"); }
       else setPage("checkout");
       break;
     case "checkout-back": if (state.checkoutStep > 0) { state.checkoutStep -= 1; render(); } else setPage("cart"); break;

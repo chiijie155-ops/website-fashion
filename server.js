@@ -99,6 +99,14 @@ function requireAdmin(request, response) {
   }
   return user;
 }
+function requireCustomer(request, response) {
+  const user = requireUser(request, response);
+  if (user && user.role !== "customer") {
+    fail(response, 403, "Silakan masuk dengan akun pelanggan.");
+    return null;
+  }
+  return user;
+}
 function isSameOrigin(request) {
   const origin = request.headers.origin;
   if (!origin) return false;
@@ -237,14 +245,14 @@ async function handleApi(request, response, url) {
   if (method === "POST" && pathname === "/api/login") {
     if (rateLimited(request, response)) return;
     const body = await readBody(request);
-    if (!validEmail(body.email) || typeof body.password !== "string") {
+    if (!validEmail(body.email) || typeof body.password !== "string" || !["customer", "admin"].includes(body.role)) {
       fail(response, 400, "Email atau sandi tidak valid.");
       return;
     }
     const email = normalizeEmail(body.email);
     const user = store.users.find((candidate) => candidate.email === email);
-    if (!user || !(await verifyPassword(body.password, user))) {
-      fail(response, 401, "Email atau sandi salah.");
+    if (!user || user.role !== body.role || !(await verifyPassword(body.password, user))) {
+      fail(response, 401, "Email, sandi, atau jenis akun tidak sesuai.");
       return;
     }
     clearSession(request, response);
@@ -268,16 +276,16 @@ async function handleApi(request, response, url) {
       return;
     }
     const email = normalizeEmail(body.email);
+    if (store.users.some((candidate) => candidate.email === email)) {
+      fail(response, 409, "Email tersebut sudah digunakan akun pelanggan. Gunakan email admin yang berbeda.");
+      return;
+    }
     if (store.users.some((candidate) => candidate.role === "admin")) {
       fail(response, 409, "Admin sudah disiapkan.");
       return;
     }
-    const existing = store.users.find((candidate) => candidate.email === email);
     const credentials = await passwordRecord(body.password);
-    const admin = existing
-      ? { ...existing, role: "admin", ...credentials }
-      : { id: randomBytes(16).toString("hex"), email, role: "admin", ...credentials, createdAt: new Date().toISOString() };
-    store.users = store.users.filter((candidate) => candidate.email !== email);
+    const admin = { id: randomBytes(16).toString("hex"), email, role: "admin", ...credentials, createdAt: new Date().toISOString() };
     store.users.push(admin);
     persistStore();
     clearSession(request, response);
@@ -286,12 +294,12 @@ async function handleApi(request, response, url) {
     return;
   }
   if (method === "GET" && pathname === "/api/orders") {
-    const user = requireUser(request, response);
+    const user = requireCustomer(request, response);
     if (user) sendJson(response, 200, { orders: store.orders.filter((order) => order.userId === user.id).map(publicOrder) });
     return;
   }
   if (method === "POST" && pathname === "/api/orders") {
-    const user = requireUser(request, response);
+    const user = requireCustomer(request, response);
     if (!user) return;
     const body = await readBody(request);
     if (!Array.isArray(body.items) || !body.items.length || body.items.length > 50 || !shippingPrices[body.shipping]) {
@@ -335,15 +343,14 @@ async function handleApi(request, response, url) {
   }
   const customerOrderMatch = pathname.match(/^\/api\/orders\/([^/]+)$/);
   if (method === "PATCH" && customerOrderMatch) {
-    const user = requireUser(request, response);
+    const user = requireCustomer(request, response);
     if (!user) return;
     const body = await readBody(request);
     const order = store.orders.find((candidate) => candidate.id === decodeURIComponent(customerOrderMatch[1]));
     if (!order) { fail(response, 404, "Pesanan tidak ditemukan."); return; }
-    const isAdmin = user.role === "admin";
-    if (!isAdmin && order.userId !== user.id) { fail(response, 403, "Tidak dapat mengubah pesanan akun lain."); return; }
+    if (order.userId !== user.id) { fail(response, 403, "Tidak dapat mengubah pesanan akun lain."); return; }
     const allowedCustomerStatuses = ["Selesai", "Retur/Dibatalkan"];
-    if (!orderStatuses.includes(body.status) || (!isAdmin && !allowedCustomerStatuses.includes(body.status))) {
+    if (!allowedCustomerStatuses.includes(body.status)) {
       fail(response, 400, "Status pesanan tidak valid.");
       return;
     }
@@ -390,9 +397,12 @@ async function initializeAdminFromEnvironment() {
   }
   const email = normalizeEmail(emailValue);
   const existing = store.users.find((user) => user.email === email);
+  if (existing && existing.role !== "admin") {
+    throw new Error("Email admin sudah digunakan akun pelanggan. Gunakan email admin yang berbeda.");
+  }
   const credentials = await passwordRecord(password);
   const admin = existing
-    ? { ...existing, role: "admin", ...credentials }
+    ? { ...existing, ...credentials }
     : { id: randomBytes(16).toString("hex"), email, role: "admin", ...credentials, createdAt: new Date().toISOString() };
   store.users = store.users.filter((user) => user.email !== email);
   store.users.push(admin);
